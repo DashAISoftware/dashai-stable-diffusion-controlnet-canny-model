@@ -4,6 +4,7 @@ import diffusers
 import pytest
 import torch
 from PIL import Image
+from pydantic import ValidationError
 
 from DashAI.back.core.schema_fields.utils import schema_placeholder_defaults
 
@@ -72,6 +73,16 @@ def test_missing_download_loads_from_the_hub_with_credentials(
         )
     ]
     assert fake_sd3.loaded["placed"] == [("cpu", "auto")]
+
+
+def test_invalid_parameters_fail_before_loading(
+    components_root, fake_credentials, fake_sd3
+):
+    with pytest.raises(ValidationError):
+        _model(num_inference_steps=0)
+
+    assert fake_sd3.loaded == {"controlnet": [], "pipeline": [], "placed": []}
+    assert fake_credentials == []
 
 
 def test_local_download_loads_without_credentials(

@@ -27,6 +27,7 @@ OUT_OF_BOUNDS = [
     ("controlnet_conditioning_scale", 2.1),
     ("num_images_per_prompt", 0),
     ("num_images_per_prompt", 5),
+    ("gpu_memory_mode", "half"),
 ]
 AT_BOUNDS = [
     ("num_inference_steps", 1),
