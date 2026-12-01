@@ -43,20 +43,18 @@ DashAI applies the token before downloading. A downloaded model loads from its l
 
 ## Parameters
 
-### Stable Diffusion 3.5 Large Canny ControlNet (`StableDiffusionControlNetCannyModel`)
-
-Defaults follow the [ControlNet model card](https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny).
+`StableDiffusionControlNetCannyModel` uses one schema, `StableDiffusionControlNetCannySchema`. The defaults follow the [ControlNet model card](https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny): 50 steps (the card recommends 50 to 60), `guidance_scale=3.5` and a ControlNet strength of 0.8.
 
 | Name | Type | Default | Allowed range or choices | Meaning |
 | --- | --- | --- | --- | --- |
-| `negative_prompt` | string or null | `""` | any text | Text describing what to keep out of the image. Leave it empty to skip it. |
-| `num_inference_steps` | integer | `50` | 1 to 100 | Number of denoising steps. More steps refine the image but take longer. |
-| `guidance_scale` | number | `3.5` | 0.0 to 20.0 | How strongly the image follows the prompt. |
-| `controlnet_conditioning_scale` | number | `0.8` | 0.0 to 2.0 | How closely the image follows the Canny edges of the input image. Lower values give the prompt more freedom. |
-| `num_images_per_prompt` | integer | `1` | 1 to 4 | Number of images generated for each prompt. |
-| `seed` | integer | `-1` | any integer | Seed for reproducible images. A negative value draws a new seed on every run. |
-| `device` | string | first detected GPU, else `CPU` | `CPU` or a detected GPU | Device the model runs on. |
-| `gpu_memory_mode` | string | `auto` | `auto`, `full`, `model`, `sequential` | How much of the model is kept on the GPU. |
+| `negative_prompt` | string, optional | empty | any text | Text describing what to keep out of the image. Leave it empty to skip it. |
+| `num_inference_steps` | integer | 50 | 1 to 100 | Number of denoising steps. More steps refine the image but take longer. |
+| `guidance_scale` | float | 3.5 | 0 to 20 | How strongly the image follows the prompt. |
+| `controlnet_conditioning_scale` | float | 0.8 | 0 to 2 | How closely the image follows the Canny edges of the input image. Lower values give the prompt more freedom. |
+| `num_images_per_prompt` | integer | 1 | 1 to 4 | Number of images generated for each prompt. |
+| `seed` | integer | -1 | any integer | Seed for reproducible images. A negative value draws a new seed on every run. |
+| `device` | choice | first detected GPU, else CPU | `CPU` or a detected GPU | Device the model runs on. |
+| `gpu_memory_mode` | choice | `auto` | `auto`, `full`, `model`, `sequential` | How much of the model is kept on the GPU. |
 
 Fixed settings, as on the model card: the prompt is truncated to 77 tokens for the T5 encoder, and the Canny thresholds are 100 and 200.
 
