@@ -1,5 +1,7 @@
 from typing import Any, List, Optional, Tuple
 
+from kink import di
+
 from DashAI.back.core.schema_fields import (
     enum_field,
     float_field,
@@ -8,19 +10,16 @@ from DashAI.back.core.schema_fields import (
     string_field,
 )
 from DashAI.back.core.schema_fields.base_schema import BaseSchema
-from DashAI.back.dependencies.downloads.downloadable import HFDownloadableMixin
+from DashAI.back.dependencies.downloads.downloadable import (
+    HFDownloadableMixin,
+    ProgressReporter,
+)
 from DashAI.back.models.controlnet_model import ControlNetModel
 from DashAI.back.models.utils import DEVICE_ENUM, DEVICE_PLACEHOLDER, DEVICE_TO_IDX
 
 
 class StableDiffusionControlNetCannySchema(BaseSchema):
     """Schema for Stable Diffusion ControlNet with canny model."""
-
-    huggingface_key: schema_field(
-        string_field(),
-        placeholder="",
-        description="Hugging Face API key for private models.",
-    )  # type: ignore
 
     negative_prompt: Optional[schema_field(
         string_field(),
@@ -104,6 +103,7 @@ def sd3_canny_image_processor() -> Any:
 class StableDiffusion35ControlNetGenerationModel(HFDownloadableMixin, ControlNetModel):
     """Shared Stable Diffusion 3.5 ControlNet logic; each subclass fixes its repos."""
 
+    REQUIRED_CREDENTIALS = ["HuggingFaceCredential"]
     HF_IGNORE_PATTERNS = [
         *HFDownloadableMixin.HF_IGNORE_PATTERNS,
         "sd3.5_large.safetensors",
@@ -132,6 +132,25 @@ class StableDiffusion35ControlNetGenerationModel(HFDownloadableMixin, ControlNet
         if not cls.PIPELINE_REPO:
             return []
         return [(cls.PIPELINE_REPO, "model"), (cls.CONTROLNET_REPO, "model")]
+
+    @classmethod
+    def apply_credentials(cls) -> None:
+        """Push every required credential into its SDK."""
+        registry = di["component_registry"]
+        for name in cls.REQUIRED_CREDENTIALS:
+            registry[name]["class"]().apply()
+
+    @classmethod
+    def download(cls, report: Optional[ProgressReporter] = None) -> None:
+        """Apply the Hugging Face credential, then download both checkpoints.
+
+        Parameters
+        ----------
+        report : ProgressReporter, optional
+            Progress callback forwarded to the mixin.
+        """
+        cls.apply_credentials()
+        super().download(report)
 
     @classmethod
     def canny_image(cls, image: Any) -> Any:
@@ -171,15 +190,17 @@ class StableDiffusion35ControlNetGenerationModel(HFDownloadableMixin, ControlNet
             Values validated against the variant schema.
         """
         from diffusers import SD3ControlNetModel, StableDiffusion3ControlNetPipeline
-        from huggingface_hub import login
 
         kwargs = self.validate_and_transform(kwargs)
         device_index = DEVICE_TO_IDX.get(kwargs["device"], -1)
         self.device = f"cuda:{device_index}" if device_index >= 0 else "cpu"
-        if kwargs["huggingface_key"]:
-            login(token=kwargs["huggingface_key"])
         pipeline_source = self._local_or_repo(self.PIPELINE_REPO)
         controlnet_source = self._local_or_repo(self.CONTROLNET_REPO)
+        if (
+            pipeline_source == self.PIPELINE_REPO
+            or controlnet_source == self.CONTROLNET_REPO
+        ):
+            self.apply_credentials()
         controlnet = SD3ControlNetModel.from_pretrained(controlnet_source)
         pipeline = StableDiffusion3ControlNetPipeline.from_pretrained(
             pipeline_source, controlnet=controlnet
@@ -239,6 +260,8 @@ class StableDiffusionControlNetCannyModel(StableDiffusion35ControlNetGenerationM
     DESCRIPTION: str = (
         "Stable Diffusion 3.5 Large with the Canny ControlNet by Stability AI: "
         "Canny edges extracted from the input image steer the generated image "
-        "while the prompt sets its content. Stability AI Community License. "
-        "Download of about 36.2 GB."
+        "while the prompt sets its content. Stable Diffusion 3.5 Large is gated on "
+        "Hugging Face: accept the license on the model page and add a HuggingFace "
+        "credential before downloading. Stability AI Community License. Download "
+        "of about 36.2 GB."
     )
