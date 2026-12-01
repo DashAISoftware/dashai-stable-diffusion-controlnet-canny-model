@@ -29,6 +29,16 @@ OUT_OF_BOUNDS = [
     ("num_images_per_prompt", 5),
     ("gpu_memory_mode", "half"),
 ]
+LABELS = {
+    "negative_prompt": "Negative prompt",
+    "num_inference_steps": "Inference steps",
+    "guidance_scale": "Guidance scale",
+    "controlnet_conditioning_scale": "ControlNet conditioning scale",
+    "num_images_per_prompt": "Images per prompt",
+    "seed": "Seed",
+    "device": "Device",
+    "gpu_memory_mode": "GPU memory mode",
+}
 AT_BOUNDS = [
     ("num_inference_steps", 1),
     ("num_inference_steps", 100),
@@ -43,6 +53,14 @@ AT_BOUNDS = [
 
 def _properties():
     return Model.get_schema()["properties"]
+
+
+def test_form_labels_come_from_the_aliases():
+    titles = {name: prop["title"] for name, prop in _properties().items()}
+
+    assert {name: title.en for name, title in titles.items()} == LABELS
+    for name, title in titles.items():
+        assert all([title.es, title.pt, title.de, title.zh]), name
 
 
 def test_schema_keeps_its_name():

@@ -13,6 +13,7 @@ from DashAI.back.core.schema_fields import (
     string_field,
 )
 from DashAI.back.core.schema_fields.base_schema import BaseSchema
+from DashAI.back.core.utils import MultilingualString
 from DashAI.back.dependencies.downloads.downloadable import (
     HFDownloadableMixin,
     ProgressReporter,
@@ -31,7 +32,13 @@ def negative_prompt_field():
         description=(
             "Text describing what to keep out of the image. Leave it empty to skip it."
         ),
-        alias="Negative prompt",
+        alias=MultilingualString(
+            en="Negative prompt",
+            es="Prompt negativo",
+            pt="Prompt negativo",
+            de="Negativer Prompt",
+            zh="负向提示词",
+        ),
     )
 
 
@@ -42,7 +49,13 @@ def steps_field(default: int):
         description=(
             "Number of denoising steps. More steps refine the image but take longer."
         ),
-        alias="Inference steps",
+        alias=MultilingualString(
+            en="Inference steps",
+            es="Pasos de inferencia",
+            pt="Etapas de inferência",
+            de="Inferenzschritte",
+            zh="推理步数",
+        ),
     )
 
 
@@ -51,7 +64,13 @@ def guidance_field(default: float):
         float_field(ge=0.0, le=20.0),
         placeholder=default,
         description="How strongly the image follows the prompt.",
-        alias="Guidance scale",
+        alias=MultilingualString(
+            en="Guidance scale",
+            es="Escala de guía",
+            pt="Escala de orientação",
+            de="Führungsskala",
+            zh="引导缩放值",
+        ),
     )
 
 
@@ -63,7 +82,13 @@ def conditioning_field(default: float):
             "How closely the image follows the Canny edges of the input image. "
             "Lower values give the prompt more freedom."
         ),
-        alias="ControlNet conditioning scale",
+        alias=MultilingualString(
+            en="ControlNet conditioning scale",
+            es="Escala de condicionamiento ControlNet",
+            pt="Escala de condicionamento ControlNet",
+            de="ControlNet-Konditionierungsskala",
+            zh="ControlNet 条件缩放系数",
+        ),
     )
 
 
@@ -72,7 +97,13 @@ def images_field():
         int_field(ge=1, le=4),
         placeholder=1,
         description="Number of images generated for each prompt.",
-        alias="Images per prompt",
+        alias=MultilingualString(
+            en="Images per prompt",
+            es="Imágenes por prompt",
+            pt="Imagens por prompt",
+            de="Bilder pro Prompt",
+            zh="每提示词图像数",
+        ),
     )
 
 
@@ -84,7 +115,13 @@ def seed_field():
             "Seed for reproducible images. A negative value draws a new seed on "
             "every run."
         ),
-        alias="Seed",
+        alias=MultilingualString(
+            en="Seed",
+            es="Semilla",
+            pt="Semente",
+            de="Seed",
+            zh="随机种子",
+        ),
     )
 
 
