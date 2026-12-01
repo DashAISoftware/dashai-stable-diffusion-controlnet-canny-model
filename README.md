@@ -1,6 +1,6 @@
 # Stable Diffusion 3.5 Large Canny ControlNet for DashAI
 
-This plugin adds Stability AI's Stable Diffusion 3.5 Large with its Canny ControlNet to DashAI's ControlNet image generation task. Canny edges extracted from the input image steer the layout of the generated image while the prompt sets its content.
+This plugin adds one component to DashAI's ControlNet image generation task, `StableDiffusionControlNetCannyModel`, which pairs Stability AI's Stable Diffusion 3.5 Large with its Canny ControlNet. Canny edges extracted from the input image steer the layout of the generated image while the prompt sets its content. DashAI downloads both checkpoints into its own data folder and reads the Hugging Face token from its credentials.
 
 ## Included models
 
@@ -43,20 +43,22 @@ DashAI applies the token before downloading. A downloaded model loads from its l
 
 ## Parameters
 
+### Stable Diffusion 3.5 Large Canny ControlNet (`StableDiffusionControlNetCannyModel`)
+
 Defaults follow the [ControlNet model card](https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny).
 
-| Name | Description | Default | Allowed range |
-| --- | --- | --- | --- |
-| `negative_prompt` | Text describing what to keep out of the image. Leave it empty to skip it. | empty | any text, optional |
-| `num_inference_steps` | Number of denoising steps. More steps refine the image but take longer. | 50 | 1 to 100 |
-| `guidance_scale` | How strongly the image follows the prompt. | 3.5 | 0 to 20 |
-| `controlnet_conditioning_scale` | How closely the image follows the Canny edges of the input image. Lower values give the prompt more freedom. | 0.8 | 0 to 2 |
-| `num_images_per_prompt` | Number of images generated for each prompt. | 1 | 1 to 4 |
-| `seed` | Seed for reproducible images. A negative value draws a new seed on every run. | -1 | any integer |
-| `device` | Device the model runs on. | first detected GPU, else CPU | CPU or a detected GPU |
-| `gpu_memory_mode` | How much of the model is kept on the GPU. | `auto` | `auto`, `full`, `model`, `sequential` |
+| Name | Type | Default | Allowed range or choices | Meaning |
+| --- | --- | --- | --- | --- |
+| `negative_prompt` | string or null | `""` | any text | Text describing what to keep out of the image. Leave it empty to skip it. |
+| `num_inference_steps` | integer | `50` | 1 to 100 | Number of denoising steps. More steps refine the image but take longer. |
+| `guidance_scale` | number | `3.5` | 0.0 to 20.0 | How strongly the image follows the prompt. |
+| `controlnet_conditioning_scale` | number | `0.8` | 0.0 to 2.0 | How closely the image follows the Canny edges of the input image. Lower values give the prompt more freedom. |
+| `num_images_per_prompt` | integer | `1` | 1 to 4 | Number of images generated for each prompt. |
+| `seed` | integer | `-1` | any integer | Seed for reproducible images. A negative value draws a new seed on every run. |
+| `device` | string | first detected GPU, else `CPU` | `CPU` or a detected GPU | Device the model runs on. |
+| `gpu_memory_mode` | string | `auto` | `auto`, `full`, `model`, `sequential` | How much of the model is kept on the GPU. |
 
-The prompt is truncated to 77 tokens for the T5 encoder, and the Canny thresholds are fixed at 100 and 200, as on the model card.
+Fixed settings, as on the model card: the prompt is truncated to 77 tokens for the T5 encoder, and the Canny thresholds are 100 and 200.
 
 ## Upgrading from 0.0.x
 
@@ -81,6 +83,73 @@ uv build
 
 The tests never download weights or build a real pipeline.
 
+## References
+
+Models and code:
+
+- Stability AI. *Stable Diffusion 3.5 Large*. Model card, Hugging Face, 2024. https://huggingface.co/stabilityai/stable-diffusion-3.5-large
+- Stability AI. *Stable Diffusion 3.5 Large Controlnet, Canny*. Model card, Hugging Face, 2024. https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny
+- Stability AI. *sd3.5*. Reference inference code for Stable Diffusion 3.5 and its ControlNets, GitHub, 2024. https://github.com/Stability-AI/sd3.5
+- von Platen, P., Patil, S., Lozhkov, A., et al. *Diffusers: State-of-the-art diffusion models*. GitHub, 2022. https://github.com/huggingface/diffusers
+
+Papers:
+
+- Esser, P., Kulal, S., Blattmann, A., et al. *Scaling Rectified Flow Transformers for High-Resolution Image Synthesis*. Proceedings of the 41st International Conference on Machine Learning (ICML), PMLR 235, pages 12606 to 12633, 2024. https://proceedings.mlr.press/v235/esser24a.html (arXiv: https://arxiv.org/abs/2403.03206)
+- Zhang, L., Rao, A., and Agrawala, M. *Adding Conditional Control to Text-to-Image Diffusion Models*. Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV), pages 3836 to 3847, 2023. https://openaccess.thecvf.com/content/ICCV2023/html/Zhang_Adding_Conditional_Control_to_Text-to-Image_Diffusion_Models_ICCV_2023_paper.html (arXiv: https://arxiv.org/abs/2302.05543)
+- Canny, J. *A Computational Approach to Edge Detection*. IEEE Transactions on Pattern Analysis and Machine Intelligence, PAMI-8(6), pages 679 to 698, 1986. https://doi.org/10.1109/TPAMI.1986.4767851
+
+BibTeX, as published by PMLR, the CVF, the IEEE (through its DOI) and the diffusers repository:
+
+```bibtex
+@InProceedings{pmlr-v235-esser24a,
+  title = 	 {Scaling Rectified Flow Transformers for High-Resolution Image Synthesis},
+  author =       {Esser, Patrick and Kulal, Sumith and Blattmann, Andreas and Entezari, Rahim and M\"{u}ller, Jonas and Saini, Harry and Levi, Yam and Lorenz, Dominik and Sauer, Axel and Boesel, Frederic and Podell, Dustin and Dockhorn, Tim and English, Zion and Rombach, Robin},
+  booktitle = 	 {Proceedings of the 41st International Conference on Machine Learning},
+  pages = 	 {12606--12633},
+  year = 	 {2024},
+  editor = 	 {Salakhutdinov, Ruslan and Kolter, Zico and Heller, Katherine and Weller, Adrian and Oliver, Nuria and Scarlett, Jonathan and Berkenkamp, Felix},
+  volume = 	 {235},
+  series = 	 {Proceedings of Machine Learning Research},
+  month = 	 {21--27 Jul},
+  publisher =    {PMLR},
+  pdf = 	 {https://raw.githubusercontent.com/mlresearch/v235/main/assets/esser24a/esser24a.pdf},
+  url = 	 {https://proceedings.mlr.press/v235/esser24a.html}
+}
+
+@InProceedings{Zhang_2023_ICCV,
+    author    = {Zhang, Lvmin and Rao, Anyi and Agrawala, Maneesh},
+    title     = {Adding Conditional Control to Text-to-Image Diffusion Models},
+    booktitle = {Proceedings of the IEEE/CVF International Conference on Computer Vision (ICCV)},
+    month     = {October},
+    year      = {2023},
+    pages     = {3836-3847}
+}
+
+@article{Canny_1986,
+  title={A Computational Approach to Edge Detection},
+  volume={PAMI-8},
+  ISSN={0162-8828},
+  url={http://dx.doi.org/10.1109/TPAMI.1986.4767851},
+  DOI={10.1109/tpami.1986.4767851},
+  number={6},
+  journal={IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  publisher={Institute of Electrical and Electronics Engineers (IEEE)},
+  author={Canny, John},
+  year={1986},
+  month=Nov,
+  pages={679--698}
+}
+
+@misc{von-platen-etal-2022-diffusers,
+  author = {Patrick von Platen and Suraj Patil and Anton Lozhkov and Pedro Cuenca and Nathan Lambert and Kashif Rasul and Mishig Davaadorj and Dhruv Nair and Sayak Paul and William Berman and Yiyi Xu and Steven Liu and Thomas Wolf},
+  title = {Diffusers: State-of-the-art diffusion models},
+  year = {2022},
+  publisher = {GitHub},
+  journal = {GitHub repository},
+  howpublished = {\url{https://github.com/huggingface/diffusers}}
+}
+```
+
 ## License
 
 The plugin code is released under the MIT license, see LICENSE.
@@ -89,3 +158,13 @@ The model weights have their own licenses:
 
 - Stable Diffusion 3.5 Large: [Stability AI Community License](https://huggingface.co/stabilityai/stable-diffusion-3.5-large/blob/main/LICENSE.md)
 - Stable Diffusion 3.5 Large ControlNet Canny: [Stability AI Community License](https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny/blob/main/LICENSE.md)
+
+Direct dependencies whose license differs from MIT, as declared in their package metadata:
+
+- [diffusers](https://github.com/huggingface/diffusers): Apache 2.0
+- [PyTorch](https://github.com/pytorch/pytorch) (`torch`): BSD 3 Clause; the wheels also bundle third party code under Apache 2.0 (some with the LLVM exception), BSD 2 Clause, BSL 1.0, ISC, MIT and Zlib
+- [opencv-python](https://github.com/opencv/opencv-python): Apache 2.0 for the bundled OpenCV library; its packaging scripts are MIT
+- [NumPy](https://github.com/numpy/numpy) (`numpy`): BSD 3 Clause, with bundled parts under 0BSD, MIT, Zlib and CC0 1.0
+- [Pillow](https://github.com/python-pillow/Pillow): MIT CMU, the historical PIL license
+
+DashAI itself is MIT.

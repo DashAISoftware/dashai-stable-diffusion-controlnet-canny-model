@@ -1,7 +1,7 @@
 [project]
 name = "dashai_stable_diffusion_controlnet_canny_model"
 version = "0.1.0"
-description = "DashAI Stable Diffusion Controlnet Canny Model for DashAI"
+description = "Adds the Stable Diffusion 3.5 Large Canny ControlNet model to DashAI."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
