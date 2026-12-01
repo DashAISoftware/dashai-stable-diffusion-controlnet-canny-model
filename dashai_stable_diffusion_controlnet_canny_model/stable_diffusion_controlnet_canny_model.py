@@ -1,10 +1,4 @@
-from typing import Optional
-import cv2
-import torch
-import torchvision.transforms.functional as f
-from diffusers import SD3ControlNetModel, StableDiffusion3ControlNetPipeline
-from diffusers.image_processor import VaeImageProcessor
-from huggingface_hub import login
+from typing import Any, List, Optional, Tuple
 
 from DashAI.back.core.schema_fields import (
     enum_field,
@@ -81,98 +75,134 @@ class StableDiffusionControlNetCannySchema(BaseSchema):
     )  # type: ignore
 
 
-class SD3CannyImageProcessor(VaeImageProcessor):
-    def __init__(self):
-        super().__init__(do_normalize=False)
+def sd3_canny_image_processor() -> Any:
+    """Build the image processor the Canny ControlNet model card uses.
 
-    def preprocess(self, image, **kwargs):
-        image = super().preprocess(image, **kwargs)
-        image = image * 255 * 0.5 + 0.5
-        return image
+    Returns
+    -------
+    diffusers.image_processor.VaeImageProcessor
+        Processor that feeds the edge map without normalization.
+    """
+    from diffusers.image_processor import VaeImageProcessor
 
-    def postprocess(self, image, do_denormalize=True, **kwargs):
-        do_denormalize = [True] * image.shape[0]
-        image = super().postprocess(image, **kwargs, do_denormalize=do_denormalize)
-        return image
+    class SD3CannyImageProcessor(VaeImageProcessor):
+        def __init__(self) -> None:
+            super().__init__(do_normalize=False)
+
+        def preprocess(self, image, **kwargs):
+            image = super().preprocess(image, **kwargs)
+            return image * 255 * 0.5 + 0.5
+
+        def postprocess(self, image, do_denormalize=True, **kwargs):
+            do_denormalize = [True] * image.shape[0]
+            return super().postprocess(image, **kwargs, do_denormalize=do_denormalize)
+
+    return SD3CannyImageProcessor()
 
 
-class StableDiffusionControlNetCannyModel(ControlNetModel):
-    """Model for Stable Diffusion ControlNet using canny as preprocessor."""
+class StableDiffusion35ControlNetGenerationModel(ControlNetModel):
+    """Shared Stable Diffusion 3.5 ControlNet logic; each subclass fixes its repos."""
 
-    SCHEMA = StableDiffusionControlNetCannySchema
+    PIPELINE_REPO: str = ""
+    CONTROLNET_REPO: str = ""
+    CANNY_LOW_THRESHOLD: int = 100
+    CANNY_HIGH_THRESHOLD: int = 200
 
-    def __init__(self, **kwargs):
-        """Initialize the model."""
+    @classmethod
+    def canny_image(cls, image: Any) -> Any:
+        """Extract the Canny edge map used as the control image.
+
+        Parameters
+        ----------
+        image : PIL.Image.Image
+            Input image.
+
+        Returns
+        -------
+        PIL.Image.Image
+            RGB edge map of the same size as the input image.
+        """
+        import cv2
+        import numpy as np
+        from PIL import Image
+
+        gray = cv2.cvtColor(np.asarray(image.convert("RGB")), cv2.COLOR_RGB2GRAY)
+        edges = cv2.Canny(gray, cls.CANNY_LOW_THRESHOLD, cls.CANNY_HIGH_THRESHOLD)
+        return Image.fromarray(cv2.cvtColor(edges, cv2.COLOR_GRAY2RGB))
+
+    def __init__(self, **kwargs: Any) -> None:
+        """Load the ControlNet and the pipeline from the Hub.
+
+        Parameters
+        ----------
+        **kwargs
+            Values validated against the variant schema.
+        """
+        from diffusers import SD3ControlNetModel, StableDiffusion3ControlNetPipeline
+        from huggingface_hub import login
+
         kwargs = self.validate_and_transform(kwargs)
-        use_gpu = DEVICE_TO_IDX.get(kwargs.get("device")) >= 0
-        self.device = (
-            f"cuda:{DEVICE_TO_IDX.get(kwargs.get('device'))}" if use_gpu else "cpu"
+        device_index = DEVICE_TO_IDX.get(kwargs["device"], -1)
+        self.device = f"cuda:{device_index}" if device_index >= 0 else "cpu"
+        if kwargs["huggingface_key"]:
+            login(token=kwargs["huggingface_key"])
+        controlnet = SD3ControlNetModel.from_pretrained(self.CONTROLNET_REPO)
+        pipeline = StableDiffusion3ControlNetPipeline.from_pretrained(
+            self.PIPELINE_REPO, controlnet=controlnet
         )
-        self.model_name = kwargs.get("model_name")
-        self.huggingface_key = kwargs.get("huggingface_key")
+        pipeline.image_processor = sd3_canny_image_processor()
+        self.pipeline = pipeline.to(self.device)
+        self.negative_prompt = kwargs["negative_prompt"]
+        self.num_inference_steps = kwargs["num_inference_steps"]
+        self.guidance_scale = kwargs["guidance_scale"]
+        self.controlnet_conditioning_scale = kwargs["controlnet_conditioning_scale"]
+        self.num_images_per_prompt = kwargs["num_images_per_prompt"]
+        self.seed = kwargs["seed"]
 
-        if self.huggingface_key:
-            try:
-                login(token=self.huggingface_key)
-            except Exception as e:
-                raise ValueError(
-                    "Failed to login to Hugging Face. Please check your API key."
-                ) from e
+    def generate(self, input: Tuple[Any, str]) -> List[Any]:
+        """Generate images that follow the edges of an input image.
 
-        try:
-            self.controlnet = SD3ControlNetModel.from_pretrained(
-                "stabilityai/stable-diffusion-3.5-large-controlnet-canny",
-            )
+        Parameters
+        ----------
+        input : Tuple[PIL.Image.Image, str]
+            Input image and text prompt.
 
-            self.model = StableDiffusion3ControlNetPipeline.from_pretrained(
-                "stabilityai/stable-diffusion-3.5-large",
-                controlnet=self.controlnet,
-            ).to(self.device)
+        Returns
+        -------
+        List[Any]
+            Generated PIL images.
+        """
+        import torch
 
-            self.model.image_processor = SD3CannyImageProcessor()
-        except Exception as e:
-            raise ValueError(f"Failed to load model {self.model_name}. {e}") from e
-
-        self.negative_prompt = kwargs.get("negative_prompt")
-        self.num_inference_steps = kwargs.get("num_inference_steps")
-        self.guidance_scale = kwargs.get("guidance_scale")
-        self.seed = kwargs.get("seed")
-        self.controlnet_conditioning_scale = kwargs.get("controlnet_conditioning_scale")
-        self.num_images_per_prompt = kwargs.get("num_images_per_prompt")
-
-    def generate(self, input):
+        image, prompt = input[0], input[1]
+        control_image = self.canny_image(image)
         generator = None
         if self.seed is not None and self.seed > 0:
             generator = torch.Generator(device=self.device).manual_seed(self.seed)
-
-        img = input[0]
-        prompt = input[1]
-
-        img = f.to_tensor(img)
-        img = img.permute(1, 2, 0).numpy()
-        img = cv2.cvtColor((img * 255).astype("uint8"), cv2.COLOR_RGB2GRAY)
-        img = cv2.Canny(img, 100, 200)
-        img = cv2.cvtColor(img, cv2.COLOR_GRAY2RGB)
-        img = f.to_pil_image(img)
-
-        width = (img.size[0] // 8) * 8
-        height = (img.size[1] // 8) * 8
-
-        # Base parameters for all models
-        params = {
-            "prompt": prompt,
-            "control_image": img,
-            "controlnet_conditioning_scale": self.controlnet_conditioning_scale,
-            "negative_prompt": self.negative_prompt,
-            "num_inference_steps": self.num_inference_steps,
-            "height": height,
-            "width": width,
-            "guidance_scale": self.guidance_scale,
-            "generator": generator,
-            "num_images_per_prompt": self.num_images_per_prompt,
-        }
-
-        # Generate images
-        output = self.model(**params)
-
+        output = self.pipeline(
+            prompt=prompt,
+            negative_prompt=self.negative_prompt,
+            control_image=control_image,
+            controlnet_conditioning_scale=self.controlnet_conditioning_scale,
+            num_inference_steps=self.num_inference_steps,
+            guidance_scale=self.guidance_scale,
+            width=control_image.width // 8 * 8,
+            height=control_image.height // 8 * 8,
+            num_images_per_prompt=self.num_images_per_prompt,
+            generator=generator,
+        )
         return output.images
+
+
+class StableDiffusionControlNetCannyModel(StableDiffusion35ControlNetGenerationModel):
+    """Stable Diffusion 3.5 Large with the Canny ControlNet from Stability AI."""
+
+    SCHEMA = StableDiffusionControlNetCannySchema
+    PIPELINE_REPO: str = "stabilityai/stable-diffusion-3.5-large"
+    CONTROLNET_REPO: str = "stabilityai/stable-diffusion-3.5-large-controlnet-canny"
+    DISPLAY_NAME: str = "Stable Diffusion 3.5 Large Canny ControlNet"
+    DESCRIPTION: str = (
+        "Stable Diffusion 3.5 Large with the Canny ControlNet by Stability AI: "
+        "Canny edges extracted from the input image steer the generated image "
+        "while the prompt sets its content."
+    )
