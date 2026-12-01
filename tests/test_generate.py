@@ -59,7 +59,7 @@ def _model(**overrides):
 def test_missing_download_loads_from_the_hub_with_credentials(
     components_root, fake_credentials, fake_sd3
 ):
-    _model()
+    _model(device="CPU")
 
     assert fake_credentials == ["HuggingFaceCredential"]
     assert fake_sd3.loaded["controlnet"] == [
