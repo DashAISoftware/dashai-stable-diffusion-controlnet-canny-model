@@ -15,6 +15,10 @@ from DashAI.back.dependencies.downloads.downloadable import (
     ProgressReporter,
 )
 from DashAI.back.models.controlnet_model import ControlNetModel
+from DashAI.back.models.hugging_face.diffusion_memory import (
+    GpuMemoryModeField,
+    place_pipeline,
+)
 from DashAI.back.models.utils import DEVICE_ENUM, DEVICE_PLACEHOLDER, DEVICE_TO_IDX
 
 
@@ -73,6 +77,8 @@ class StableDiffusionControlNetCannySchema(BaseSchema):
             "follow the controlnet more closely."
         ),
     )  # type: ignore
+
+    gpu_memory_mode: GpuMemoryModeField = "auto"
 
 
 def sd3_canny_image_processor() -> Any:
@@ -189,6 +195,7 @@ class StableDiffusion35ControlNetGenerationModel(HFDownloadableMixin, ControlNet
         **kwargs
             Values validated against the variant schema.
         """
+        import torch
         from diffusers import SD3ControlNetModel, StableDiffusion3ControlNetPipeline
 
         kwargs = self.validate_and_transform(kwargs)
@@ -201,12 +208,15 @@ class StableDiffusion35ControlNetGenerationModel(HFDownloadableMixin, ControlNet
             or controlnet_source == self.CONTROLNET_REPO
         ):
             self.apply_credentials()
-        controlnet = SD3ControlNetModel.from_pretrained(controlnet_source)
+        dtype = torch.float16 if device_index >= 0 else torch.float32
+        controlnet = SD3ControlNetModel.from_pretrained(
+            controlnet_source, torch_dtype=dtype
+        )
         pipeline = StableDiffusion3ControlNetPipeline.from_pretrained(
-            pipeline_source, controlnet=controlnet
+            pipeline_source, controlnet=controlnet, torch_dtype=dtype
         )
         pipeline.image_processor = sd3_canny_image_processor()
-        self.pipeline = pipeline.to(self.device)
+        self.pipeline = place_pipeline(pipeline, self.device, kwargs["gpu_memory_mode"])
         self.negative_prompt = kwargs["negative_prompt"]
         self.num_inference_steps = kwargs["num_inference_steps"]
         self.guidance_scale = kwargs["guidance_scale"]
