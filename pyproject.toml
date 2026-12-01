@@ -1,35 +1,35 @@
 [project]
 name = "dashai_stable_diffusion_controlnet_canny_model"
 version = "0.0.5"
-
-dependencies = [
-    'torch>=2.0.1',
-	'torchvision>=0.19.1',
-    'diffusers>=0.20.0',
-	'opencv-python>=4.11.0.86',
-	'huggingface-hub>=0.29.1',
-]
-
-authors = [
-  { name="DashAI team" },
-  { email="dashaisoftware@gmail.com" },
-]
-
-keywords = [
-    "DashAI",
-    "Model",
-]
-
 description = "DashAI Stable Diffusion Controlnet Canny Model for DashAI"
 readme = "README.md"
-requires-python = ">=3.8"
+requires-python = ">=3.11"
+authors = [
+  { name = "DashAI team" },
+  { email = "dashaisoftware@gmail.com" },
+]
+keywords = ["DashAI", "Model"]
+dependencies = [
+    "dashAI>=0.11.0",
+    "diffusers>=0.32.0",
+    "torch>=2.6",
+    "opencv-python",
+    "numpy",
+    "Pillow",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
 
 [project.entry-points.'dashai.plugins']
-StableDiffusionControlNetCannyModel = 'dashai_stable_diffusion_controlnet_canny_model.stable_diffusion_controlnet_canny_model:StableDiffusionControlNetCannyModel'
+StableDiffusionControlNetCannyModel = "dashai_stable_diffusion_controlnet_canny_model.stable_diffusion_controlnet_canny_model:StableDiffusionControlNetCannyModel"
 
 [project.urls]
 Homepage = "https://github.com/DashAISoftware/DashAI"
 Issues = "https://github.com/DashAISoftware/DashAI/issues"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [build-system]
 requires = ["hatchling"]
