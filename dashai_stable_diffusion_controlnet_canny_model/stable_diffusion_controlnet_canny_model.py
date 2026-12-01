@@ -200,10 +200,11 @@ class StableDiffusion35ControlNetGenerationModel(HFDownloadableMixin, ControlNet
         from PIL import Image
 
         rgb = image.convert("RGB")
-        scale = min(1.0, cls.MAX_IMAGE_SIDE / max(rgb.size))
+        longest = max(rgb.size)
+        target = min(longest, cls.MAX_IMAGE_SIDE)
         step = cls.SIZE_MULTIPLE
-        width = max(step, int(rgb.width * scale) // step * step)
-        height = max(step, int(rgb.height * scale) // step * step)
+        width = max(step, rgb.width * target // longest // step * step)
+        height = max(step, rgb.height * target // longest // step * step)
         rgb = rgb.resize((width, height), Image.Resampling.LANCZOS)
         gray = cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2GRAY)
         edges = cv2.Canny(gray, cls.CANNY_LOW_THRESHOLD, cls.CANNY_HIGH_THRESHOLD)

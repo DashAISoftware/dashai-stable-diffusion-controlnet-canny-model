@@ -166,7 +166,12 @@ def test_negative_seed_draws_a_new_one(components_root, fake_credentials, fake_s
 
 @pytest.mark.parametrize(
     ("size", "expected"),
-    [((1500, 900), (1024, 608)), ((300, 200), (288, 192)), ((10, 10), (16, 16))],
+    [
+        ((1500, 900), (1024, 608)),
+        ((1122, 800), (1024, 720)),
+        ((300, 200), (288, 192)),
+        ((10, 10), (16, 16)),
+    ],
 )
 def test_canny_image_size(size, expected):
     edges = Model.canny_image(Image.new("RGB", size))
