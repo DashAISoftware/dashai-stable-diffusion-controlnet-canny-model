@@ -6,7 +6,7 @@ This plugin adds Stability AI's Stable Diffusion 3.5 Large with its Canny Contro
 
 | Component | Display name | Checkpoint | Download size | Hugging Face access |
 | --- | --- | --- | --- | --- |
-| `StableDiffusionControlNetCannyModel` | Stable Diffusion 3.5 Large Canny ControlNet | [`stabilityai/stable-diffusion-3.5-large`](https://huggingface.co/stabilityai/stable-diffusion-3.5-large) and [`stabilityai/stable-diffusion-3.5-large-controlnet-canny`](https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny) | 36.2 GB | Gated (Stable Diffusion 3.5 Large); the ControlNet repo is open |
+| `StableDiffusionControlNetCannyModel` | Stable Diffusion 3.5 Large Canny ControlNet | [stabilityai/stable-diffusion-3.5-large](https://huggingface.co/stabilityai/stable-diffusion-3.5-large) and [stabilityai/stable-diffusion-3.5-large-controlnet-canny](https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny) | 36.2 GB | gated (ControlNet repo open) |
 
 ## Requirements
 
@@ -19,7 +19,7 @@ This plugin adds Stability AI's Stable Diffusion 3.5 Large with its Canny Contro
 
 ## Installation
 
-Install the plugin from the Plugins page in DashAI, or install it into DashAI's Python environment:
+Install the plugin from the Plugins page in DashAI, or install it into the Python environment that runs DashAI and restart DashAI:
 
 ```
 pip install dashai_stable_diffusion_controlnet_canny_model
@@ -27,19 +27,19 @@ pip install dashai_stable_diffusion_controlnet_canny_model
 
 ## Downloading the weights
 
-The weights are not fetched when a session starts. Use the download control on the model card in DashAI, which does the same as `POST /api/v1/component/StableDiffusionControlNetCannyModel/download`. The files go to `<DashAI data folder>/components/StableDiffusionControlNetCannyModel/`, one folder per repository. The same control deletes them. A session cannot start until the model is downloaded.
+Each model card in DashAI has a download control that does the same as `POST /api/v1/component/<Name>/download`, for example `POST /api/v1/component/StableDiffusionControlNetCannyModel/download`. The files go to `<DashAI data folder>/components/<ClassName>/`, for example `~/.DashAI/components/StableDiffusionControlNetCannyModel/stable-diffusion-3.5-large/`, one folder per repository. The same control deletes them. A session cannot start until the model is downloaded.
 
-The download keeps only what the diffusers pipeline loads: the original single file checkpoint, the `text_encoders` folder, the duplicate fp16 copies and the sample images are skipped.
+The download keeps only the files the diffusers pipeline reads: the original single file checkpoint, the `text_encoders` folder, the duplicate fp16 copies and the sample images are skipped.
 
 ## Hugging Face access
 
-Stable Diffusion 3.5 Large is gated on Hugging Face, so DashAI needs a token before it can download it:
+Stable Diffusion 3.5 Large is gated on Hugging Face; the ControlNet repository is open.
 
-1. Sign in to Hugging Face and accept the license on the [Stable Diffusion 3.5 Large](https://huggingface.co/stabilityai/stable-diffusion-3.5-large) model page.
-2. Create a read token in your Hugging Face account settings.
-3. In DashAI open the credentials dialog and add the token under HuggingFace (the same as `POST /api/v1/credential/HuggingFaceCredential/auth`).
+1. Sign in to Hugging Face and accept the license on the page of each gated model: [Stable Diffusion 3.5 Large](https://huggingface.co/stabilityai/stable-diffusion-3.5-large).
+2. Create a read token in your Hugging Face settings.
+3. In DashAI, open the credentials dialog and add the token under HuggingFace (the same as `POST /api/v1/credential/HuggingFaceCredential/auth` with body `{"key": "<token>"}`).
 
-DashAI applies the token before the download, and again when loading only if a file has to come from the Hub.
+DashAI applies the token before downloading. A downloaded model loads from its local folder without the token or network access.
 
 ## Parameters
 
@@ -47,28 +47,29 @@ Defaults follow the [ControlNet model card](https://huggingface.co/stabilityai/s
 
 | Name | Description | Default | Allowed range |
 | --- | --- | --- | --- |
-| `negative_prompt` | Text describing what to keep out of the image | empty | any text |
-| `num_inference_steps` | Number of denoising steps | 50 | 1 to 100 |
-| `guidance_scale` | How strongly the image follows the prompt | 3.5 | 0 to 20 |
-| `controlnet_conditioning_scale` | How closely the image follows the Canny edges | 0.8 | 0 to 2 |
-| `num_images_per_prompt` | Number of images generated for each prompt | 1 | 1 to 4 |
-| `seed` | Seed for reproducible images; a negative value draws a new seed on every run | -1 | any integer |
-| `device` | Device used for generation | first GPU, else CPU | detected devices |
-| `gpu_memory_mode` | How much of the model stays on the GPU: `auto`, `full`, `model` or `sequential` | `auto` | one of the four |
+| `negative_prompt` | Text describing what to keep out of the image. Leave it empty to skip it. | empty | any text, optional |
+| `num_inference_steps` | Number of denoising steps. More steps refine the image but take longer. | 50 | 1 to 100 |
+| `guidance_scale` | How strongly the image follows the prompt. | 3.5 | 0 to 20 |
+| `controlnet_conditioning_scale` | How closely the image follows the Canny edges of the input image. Lower values give the prompt more freedom. | 0.8 | 0 to 2 |
+| `num_images_per_prompt` | Number of images generated for each prompt. | 1 | 1 to 4 |
+| `seed` | Seed for reproducible images. A negative value draws a new seed on every run. | -1 | any integer |
+| `device` | Device used for generation. | first detected GPU, else CPU | CPU or a detected GPU |
+| `gpu_memory_mode` | How much of the model is kept on the GPU. | `auto` | `auto`, `full`, `model`, `sequential` |
 
 The prompt is truncated to 77 tokens for the T5 encoder, and the Canny thresholds are fixed at 100 and 200, as on the model card.
 
 ## Upgrading from 0.0.x
 
-- The component keeps its name, `StableDiffusionControlNetCannyModel`, so existing sessions still open.
-- The `huggingface_key` field is gone. Add the token as a DashAI credential instead (see Hugging Face access); a key stored in an old session is ignored.
-- The new `gpu_memory_mode` field defaults to `auto` in old sessions.
-- New sessions start from the model card defaults (50 steps, conditioning scale 0.8); old sessions keep their stored values.
-- The weights now live in DashAI's components folder. Copies left by older versions under `~/.cache/huggingface/hub` are no longer used and can be deleted.
+- The `huggingface_key` field is removed; a key stored in an old session is ignored.
+- The component keeps its name, `StableDiffusionControlNetCannyModel`, so existing sessions still open. Download the weights (see Downloading the weights) before generating again; the new `gpu_memory_mode` field defaults to `auto`.
+- New sessions start from the model card defaults: 50 steps, guidance 3.5, conditioning scale 0.8 (0.0.x used 15 steps, guidance 3.5, conditioning scale 1.0). Existing sessions keep their stored values.
+- A seed of 0 is now a fixed seed; only negative seeds draw a new one, so an old session that stored 0 now repeats the same image.
+- Add your Hugging Face token as a DashAI credential (see Hugging Face access) instead of a model parameter.
+- Older versions loaded the weights from the global Hugging Face cache. Those copies under `~/.cache/huggingface/hub` are no longer used and can be deleted.
 
 ## Development
 
-From the repository root, in the plugin's own virtual environment:
+Run the tests and build the package from the plugin repository in its own virtual environment, never in DashAI's (Windows commands shown):
 
 ```
 uv venv --python 3.12
