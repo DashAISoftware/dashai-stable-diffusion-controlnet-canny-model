@@ -53,7 +53,7 @@ Defaults follow the [ControlNet model card](https://huggingface.co/stabilityai/s
 | `controlnet_conditioning_scale` | How closely the image follows the Canny edges of the input image. Lower values give the prompt more freedom. | 0.8 | 0 to 2 |
 | `num_images_per_prompt` | Number of images generated for each prompt. | 1 | 1 to 4 |
 | `seed` | Seed for reproducible images. A negative value draws a new seed on every run. | -1 | any integer |
-| `device` | Device used for generation. | first detected GPU, else CPU | CPU or a detected GPU |
+| `device` | Device the model runs on. | first detected GPU, else CPU | CPU or a detected GPU |
 | `gpu_memory_mode` | How much of the model is kept on the GPU. | `auto` | `auto`, `full`, `model`, `sequential` |
 
 The prompt is truncated to 77 tokens for the T5 encoder, and the Canny thresholds are fixed at 100 and 200, as on the model card.

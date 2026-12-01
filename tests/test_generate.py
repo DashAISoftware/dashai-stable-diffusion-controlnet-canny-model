@@ -6,6 +6,7 @@ import torch
 from PIL import Image
 from pydantic import ValidationError
 
+from DashAI.back.converters.hugging_face import pretrained_tool
 from DashAI.back.core.schema_fields.utils import schema_placeholder_defaults
 
 from dashai_stable_diffusion_controlnet_canny_model import (
@@ -115,7 +116,7 @@ def test_gpu_loads_in_half_precision(
     components_root, fake_credentials, fake_sd3, monkeypatch
 ):
     defaults = schema_placeholder_defaults(Model)
-    monkeypatch.setattr(canny, "DEVICE_TO_IDX", {defaults["device"]: 0})
+    monkeypatch.setattr(pretrained_tool, "DEVICE_TO_IDX", {defaults["device"]: 0})
 
     model = _model(gpu_memory_mode="model")
 
