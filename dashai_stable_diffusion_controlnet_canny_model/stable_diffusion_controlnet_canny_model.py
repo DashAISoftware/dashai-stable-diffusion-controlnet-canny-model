@@ -22,62 +22,83 @@ from DashAI.back.models.hugging_face.diffusion_memory import (
 from DashAI.back.models.utils import DEVICE_ENUM, DEVICE_PLACEHOLDER, DEVICE_TO_IDX
 
 
-class StableDiffusionControlNetCannySchema(BaseSchema):
-    """Schema for Stable Diffusion ControlNet with canny model."""
-
-    negative_prompt: Optional[schema_field(
+def negative_prompt_field():
+    return schema_field(
         string_field(),
         placeholder="",
-        description="Text prompt for elements to avoid in the image.",
-    )]  # type: ignore
+        description="Text describing what to keep out of the image. Leave it empty "
+        "to skip it.",
+        alias="Negative prompt",
+    )
 
-    num_inference_steps: schema_field(
-        int_field(ge=1),
-        placeholder=15,
-        description=(
-            "Number of denoising steps. Higher usually leads to better quality but "
-            "slower inference."
-        ),
-    )  # type: ignore
 
-    guidance_scale: schema_field(
-        float_field(ge=0.0),
-        placeholder=3.5,
-        description=(
-            "How strongly the model follows the prompt. Higher = closer to prompt, "
-            "but may reduce image quality."
-        ),
-    )  # type: ignore
+def steps_field(default: int):
+    return schema_field(
+        int_field(ge=1, le=100),
+        placeholder=default,
+        description="Number of denoising steps. More steps refine the image but "
+        "take longer.",
+        alias="Inference steps",
+    )
 
-    device: schema_field(
-        enum_field(enum=DEVICE_ENUM),
-        placeholder=DEVICE_PLACEHOLDER,
-        description="Device for generation. Use GPU if available.",
-    )  # type: ignore
 
-    seed: schema_field(
+def guidance_field(default: float):
+    return schema_field(
+        float_field(ge=0.0, le=20.0),
+        placeholder=default,
+        description="How strongly the image follows the prompt.",
+        alias="Guidance scale",
+    )
+
+
+def conditioning_field(default: float):
+    return schema_field(
+        float_field(ge=0.0, le=2.0),
+        placeholder=default,
+        description="How closely the image follows the Canny edges of the input "
+        "image. Lower values give the prompt more freedom.",
+        alias="ControlNet conditioning scale",
+    )
+
+
+def images_field():
+    return schema_field(
+        int_field(ge=1, le=4),
+        placeholder=1,
+        description="Number of images generated for each prompt.",
+        alias="Images per prompt",
+    )
+
+
+def seed_field():
+    return schema_field(
         int_field(),
         placeholder=-1,
-        description=(
-            "Random seed for reproducibility. Use negative value for random seed."
-        ),
-    )  # type: ignore
+        description="Seed for reproducible images. A negative value draws a new "
+        "seed on every run.",
+        alias="Seed",
+    )
 
-    num_images_per_prompt: schema_field(
-        int_field(ge=1),
-        placeholder=1,
-        description="Number of images to generate per prompt.",
-    )  # type: ignore
 
-    controlnet_conditioning_scale: schema_field(
-        float_field(ge=0.0),
-        placeholder=1.0,
-        description=(
-            "Scale for the ControlNet conditioning. Higher values make the model "
-            "follow the controlnet more closely."
-        ),
-    )  # type: ignore
+def device_field():
+    return schema_field(
+        enum_field(enum=DEVICE_ENUM),
+        placeholder=DEVICE_PLACEHOLDER,
+        description="Device used for generation. A GPU is strongly recommended.",
+        alias="Device",
+    )
 
+
+class StableDiffusionControlNetCannySchema(BaseSchema):
+    """Parameters of Stable Diffusion 3.5 Large Canny ControlNet, card defaults."""
+
+    negative_prompt: Optional[negative_prompt_field()] = None
+    num_inference_steps: steps_field(50)
+    guidance_scale: guidance_field(3.5)
+    controlnet_conditioning_scale: conditioning_field(0.8)
+    num_images_per_prompt: images_field()
+    seed: seed_field()
+    device: device_field()
     gpu_memory_mode: GpuMemoryModeField = "auto"
 
 
@@ -121,6 +142,7 @@ class StableDiffusion35ControlNetGenerationModel(HFDownloadableMixin, ControlNet
     ]
     PIPELINE_REPO: str = ""
     CONTROLNET_REPO: str = ""
+    MAX_SEQUENCE_LENGTH: int = 77
     MAX_IMAGE_SIDE: int = 1024
     SIZE_MULTIPLE: int = 16
     CANNY_LOW_THRESHOLD: int = 100
@@ -254,6 +276,7 @@ class StableDiffusion35ControlNetGenerationModel(HFDownloadableMixin, ControlNet
             width=control_image.width,
             height=control_image.height,
             num_images_per_prompt=self.num_images_per_prompt,
+            max_sequence_length=self.MAX_SEQUENCE_LENGTH,
             generator=generator,
         )
         return output.images
