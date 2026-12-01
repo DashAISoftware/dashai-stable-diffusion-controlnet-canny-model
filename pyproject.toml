@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "DashAI Stable Diffusion Controlnet Canny Model for DashAI"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
   { name = "DashAI team" },
   { email = "dashaisoftware@gmail.com" },
@@ -32,5 +34,5 @@ Issues = "https://github.com/DashAISoftware/DashAI/issues"
 testpaths = ["tests"]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
