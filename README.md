@@ -1,76 +1,88 @@
-# Stable Diffusion ControlNet Canny Model Plugin for dashAI
+# Stable Diffusion 3.5 Large Canny ControlNet for DashAI
 
-This plugin integrates Stability AI's Stable Diffusion 3.5 with a ControlNet Canny conditioning into the dashAI platform using the Hugging Face `diffusers` backend. It enables structure-guided image generation, where a Canny edge map extracted from an input image steers the generated output, and supports private access using a Hugging Face API token.
+This plugin adds Stability AI's Stable Diffusion 3.5 Large with its Canny ControlNet to DashAI's ControlNet image generation task. Canny edges extracted from the input image steer the layout of the generated image while the prompt sets its content.
 
-## Included Models
+## Included models
 
-### 1. Stable Diffusion 3.5 Large
-Base text-to-image diffusion model, based on [`stabilityai/stable-diffusion-3.5-large`](https://huggingface.co/stabilityai/stable-diffusion-3.5-large).
-
-### 2. ControlNet Canny (SD 3.5 Large)
-Canny edge conditioning model, based on [`stabilityai/stable-diffusion-3.5-large-controlnet-canny`](https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny).
-
-The two models work together: the input image is converted to a Canny edge map, which conditions the SD 3.5 Large pipeline to follow the original structure while regenerating content from the text prompt. Compatible with CPU or GPU inference through `diffusers`.
-
-## About ControlNet
-
-ControlNet is a neural network architecture that adds spatial conditioning to text-to-image diffusion models. By extracting a control signal (here, Canny edges) from a reference image, it constrains generation to follow that structure.
-
-Key features of this ControlNet Canny plugin:
-
-- Structure-guided generation: output follows the edges of the input image
-- Canny preprocessing: automatic edge detection applied to the input
-- Text-conditioned: content is guided by natural language prompts
-- Negative prompting: steer the model away from unwanted elements
-- Adjustable conditioning strength via `controlnet_conditioning_scale`
-- Gated weights with access control via Hugging Face
-
-ControlNet is designed for deployment on laptops, desktops, and cloud infrastructure, making controllable image generation more accessible.
-
-## Features
-
-- Structure-guided image generation from an input image plus text prompt
-- Automatic Canny edge extraction from the input image
-- Reproducible generation via fixed random seeds
-- Automatic login to Hugging Face to access gated models
-- Configurable generation parameters:
-  - `negative_prompt`: elements to avoid in the image
-  - `num_inference_steps`: number of denoising steps
-  - `guidance_scale`: how strongly the model follows the prompt
-  - `controlnet_conditioning_scale`: how closely output follows the control edges
-  - `num_images_per_prompt`: number of images per prompt
-  - `device`: detected GPU (e.g. `"GPU 0: NVIDIA RTX 3090 - Compute Capability 8.6"`) or `"CPU"`
-
-## Model Parameters
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `huggingface_key` | Hugging Face API token to access restricted models | Required |
-| `negative_prompt` | Text prompt for elements to avoid in the image | `""` (optional) |
-| `num_inference_steps` | Number of denoising steps (higher = better quality, slower) | 15 |
-| `guidance_scale` | How strongly the model follows the prompt | 3.5 |
-| `controlnet_conditioning_scale` | How closely the output follows the ControlNet edges | 1.0 |
-| `seed` | Random seed for reproducibility (negative = random) | -1 |
-| `num_images_per_prompt` | Number of images to generate per prompt | 1 |
-| `device` | Inference device — a detected GPU by name (e.g. `"GPU 0: NVIDIA RTX 3090 - Compute Capability 8.6"`) or `"CPU"` | First detected GPU if available, else `"CPU"` |
+| Component | Display name | Checkpoint | Download size | Hugging Face access |
+| --- | --- | --- | --- | --- |
+| `StableDiffusionControlNetCannyModel` | Stable Diffusion 3.5 Large Canny ControlNet | [`stabilityai/stable-diffusion-3.5-large`](https://huggingface.co/stabilityai/stable-diffusion-3.5-large) and [`stabilityai/stable-diffusion-3.5-large-controlnet-canny`](https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny) | 36.2 GB | Gated (Stable Diffusion 3.5 Large); the ControlNet repo is open |
 
 ## Requirements
 
-- `diffusers`
-- `torch`
-- `torchvision`
-- `opencv-python`
-- Valid Hugging Face Access Token
-- Model files from Hugging Face:
-  - [`stabilityai/stable-diffusion-3.5-large`](https://huggingface.co/stabilityai/stable-diffusion-3.5-large)
-  - [`stabilityai/stable-diffusion-3.5-large-controlnet-canny`](https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny)
+- DashAI 0.11.0 or newer.
+- About 36.2 GB of free disk space for the weights.
+- A CUDA GPU is strongly recommended. Loaded in half precision the weights take about 32 GB. With the `auto` GPU memory mode DashAI keeps everything on the GPU when about 37 GB of VRAM are free, moves one part at a time to the GPU (model offload) when about 20 GB are free, since the largest part is the 16.3 GB transformer, and otherwise streams the weights layer by layer (sequential offload), which is slow but runs on small GPUs.
+- With offloading, system RAM must hold the weights that are not on the GPU.
+- On CPU the weights load in full precision and generation is very slow.
+- Control images are scaled down to at most 1024 pixels on their long side, and both sides are rounded down to a multiple of 16.
 
-**Access Notice:** You must accept the model terms on Hugging Face and use a valid Hugging Face token.
-This repository is publicly accessible, but gated. You need to agree to share your contact information to access the model files.
+## Installation
 
-## Notes
+Install the plugin from the Plugins page in DashAI, or install it into DashAI's Python environment:
 
-This plugin extracts Canny edges from the input image using OpenCV, then conditions the SD 3.5 Large pipeline on that edge map.
+```
+pip install dashai_stable_diffusion_controlnet_canny_model
+```
 
-The models are pretrained for inference and are not designed for fine-tuning through this plugin.
-Image dimensions are automatically adjusted to multiples of 8.
+## Downloading the weights
+
+The weights are not fetched when a session starts. Use the download control on the model card in DashAI, which does the same as `POST /api/v1/component/StableDiffusionControlNetCannyModel/download`. The files go to `<DashAI data folder>/components/StableDiffusionControlNetCannyModel/`, one folder per repository. The same control deletes them. A session cannot start until the model is downloaded.
+
+The download keeps only what the diffusers pipeline loads: the original single file checkpoint, the `text_encoders` folder, the duplicate fp16 copies and the sample images are skipped.
+
+## Hugging Face access
+
+Stable Diffusion 3.5 Large is gated on Hugging Face, so DashAI needs a token before it can download it:
+
+1. Sign in to Hugging Face and accept the license on the [Stable Diffusion 3.5 Large](https://huggingface.co/stabilityai/stable-diffusion-3.5-large) model page.
+2. Create a read token in your Hugging Face account settings.
+3. In DashAI open the credentials dialog and add the token under HuggingFace (the same as `POST /api/v1/credential/HuggingFaceCredential/auth`).
+
+DashAI applies the token before the download, and again when loading only if a file has to come from the Hub.
+
+## Parameters
+
+Defaults follow the [ControlNet model card](https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny).
+
+| Name | Description | Default | Allowed range |
+| --- | --- | --- | --- |
+| `negative_prompt` | Text describing what to keep out of the image | empty | any text |
+| `num_inference_steps` | Number of denoising steps | 50 | 1 to 100 |
+| `guidance_scale` | How strongly the image follows the prompt | 3.5 | 0 to 20 |
+| `controlnet_conditioning_scale` | How closely the image follows the Canny edges | 0.8 | 0 to 2 |
+| `num_images_per_prompt` | Number of images generated for each prompt | 1 | 1 to 4 |
+| `seed` | Seed for reproducible images; a negative value draws a new seed on every run | -1 | any integer |
+| `device` | Device used for generation | first GPU, else CPU | detected devices |
+| `gpu_memory_mode` | How much of the model stays on the GPU: `auto`, `full`, `model` or `sequential` | `auto` | one of the four |
+
+The prompt is truncated to 77 tokens for the T5 encoder, and the Canny thresholds are fixed at 100 and 200, as on the model card.
+
+## Upgrading from 0.0.x
+
+- The component keeps its name, `StableDiffusionControlNetCannyModel`, so existing sessions still open.
+- The `huggingface_key` field is gone. Add the token as a DashAI credential instead (see Hugging Face access); a key stored in an old session is ignored.
+- The new `gpu_memory_mode` field defaults to `auto` in old sessions.
+- New sessions start from the model card defaults (50 steps, conditioning scale 0.8); old sessions keep their stored values.
+- The weights now live in DashAI's components folder. Copies left by older versions under `~/.cache/huggingface/hub` are no longer used and can be deleted.
+
+## Development
+
+From the repository root, in the plugin's own virtual environment:
+
+```
+uv venv --python 3.12
+uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+uv pip install -e ".[test]"
+.venv\Scripts\python -m pytest -q
+uv build
+```
+
+The tests never download weights or build a real pipeline.
+
+## License
+
+The model weights have their own licenses:
+
+- Stable Diffusion 3.5 Large: [Stability AI Community License](https://huggingface.co/stabilityai/stable-diffusion-3.5-large/blob/main/LICENSE.md)
+- Stable Diffusion 3.5 Large ControlNet Canny: [Stability AI Community License](https://huggingface.co/stabilityai/stable-diffusion-3.5-large-controlnet-canny/blob/main/LICENSE.md)
