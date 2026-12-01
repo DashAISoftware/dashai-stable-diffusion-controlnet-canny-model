@@ -26,8 +26,9 @@ def negative_prompt_field():
     return schema_field(
         string_field(),
         placeholder="",
-        description="Text describing what to keep out of the image. Leave it empty "
-        "to skip it.",
+        description=(
+            "Text describing what to keep out of the image. Leave it empty to skip it."
+        ),
         alias="Negative prompt",
     )
 
@@ -36,8 +37,9 @@ def steps_field(default: int):
     return schema_field(
         int_field(ge=1, le=100),
         placeholder=default,
-        description="Number of denoising steps. More steps refine the image but "
-        "take longer.",
+        description=(
+            "Number of denoising steps. More steps refine the image but take longer."
+        ),
         alias="Inference steps",
     )
 
@@ -55,8 +57,10 @@ def conditioning_field(default: float):
     return schema_field(
         float_field(ge=0.0, le=2.0),
         placeholder=default,
-        description="How closely the image follows the Canny edges of the input "
-        "image. Lower values give the prompt more freedom.",
+        description=(
+            "How closely the image follows the Canny edges of the input image. "
+            "Lower values give the prompt more freedom."
+        ),
         alias="ControlNet conditioning scale",
     )
 
@@ -74,8 +78,10 @@ def seed_field():
     return schema_field(
         int_field(),
         placeholder=-1,
-        description="Seed for reproducible images. A negative value draws a new "
-        "seed on every run.",
+        description=(
+            "Seed for reproducible images. A negative value draws a new seed on "
+            "every run."
+        ),
         alias="Seed",
     )
 
