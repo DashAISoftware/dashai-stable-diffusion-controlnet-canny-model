@@ -105,6 +105,8 @@ class StableDiffusion35ControlNetGenerationModel(ControlNetModel):
 
     PIPELINE_REPO: str = ""
     CONTROLNET_REPO: str = ""
+    MAX_IMAGE_SIDE: int = 1024
+    SIZE_MULTIPLE: int = 16
     CANNY_LOW_THRESHOLD: int = 100
     CANNY_HIGH_THRESHOLD: int = 200
 
@@ -120,13 +122,20 @@ class StableDiffusion35ControlNetGenerationModel(ControlNetModel):
         Returns
         -------
         PIL.Image.Image
-            RGB edge map of the same size as the input image.
+            RGB edge map scaled to at most ``MAX_IMAGE_SIDE`` pixels on its long
+            side, with both sides a multiple of ``SIZE_MULTIPLE``.
         """
         import cv2
         import numpy as np
         from PIL import Image
 
-        gray = cv2.cvtColor(np.asarray(image.convert("RGB")), cv2.COLOR_RGB2GRAY)
+        rgb = image.convert("RGB")
+        scale = min(1.0, cls.MAX_IMAGE_SIDE / max(rgb.size))
+        step = cls.SIZE_MULTIPLE
+        width = max(step, int(rgb.width * scale) // step * step)
+        height = max(step, int(rgb.height * scale) // step * step)
+        rgb = rgb.resize((width, height), Image.Resampling.LANCZOS)
+        gray = cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2GRAY)
         edges = cv2.Canny(gray, cls.CANNY_LOW_THRESHOLD, cls.CANNY_HIGH_THRESHOLD)
         return Image.fromarray(cv2.cvtColor(edges, cv2.COLOR_GRAY2RGB))
 
@@ -186,8 +195,8 @@ class StableDiffusion35ControlNetGenerationModel(ControlNetModel):
             controlnet_conditioning_scale=self.controlnet_conditioning_scale,
             num_inference_steps=self.num_inference_steps,
             guidance_scale=self.guidance_scale,
-            width=control_image.width // 8 * 8,
-            height=control_image.height // 8 * 8,
+            width=control_image.width,
+            height=control_image.height,
             num_images_per_prompt=self.num_images_per_prompt,
             generator=generator,
         )
