@@ -8,6 +8,7 @@ from DashAI.back.core.schema_fields import (
     string_field,
 )
 from DashAI.back.core.schema_fields.base_schema import BaseSchema
+from DashAI.back.dependencies.downloads.downloadable import HFDownloadableMixin
 from DashAI.back.models.controlnet_model import ControlNetModel
 from DashAI.back.models.utils import DEVICE_ENUM, DEVICE_PLACEHOLDER, DEVICE_TO_IDX
 
@@ -100,15 +101,37 @@ def sd3_canny_image_processor() -> Any:
     return SD3CannyImageProcessor()
 
 
-class StableDiffusion35ControlNetGenerationModel(ControlNetModel):
+class StableDiffusion35ControlNetGenerationModel(HFDownloadableMixin, ControlNetModel):
     """Shared Stable Diffusion 3.5 ControlNet logic; each subclass fixes its repos."""
 
+    HF_IGNORE_PATTERNS = [
+        *HFDownloadableMixin.HF_IGNORE_PATTERNS,
+        "sd3.5_large.safetensors",
+        "text_encoders/*",
+        "*.fp16*",
+        "*.png",
+        "*.jpg",
+        "*example_workflow.json",
+    ]
     PIPELINE_REPO: str = ""
     CONTROLNET_REPO: str = ""
     MAX_IMAGE_SIDE: int = 1024
     SIZE_MULTIPLE: int = 16
     CANNY_LOW_THRESHOLD: int = 100
     CANNY_HIGH_THRESHOLD: int = 200
+
+    @classmethod
+    def hf_repos(cls) -> List[Tuple[str, str]]:
+        """Return the base pipeline repo and the ControlNet repo.
+
+        Returns
+        -------
+        list of tuple of (str, str)
+            Both repos, or an empty list when no checkpoint is set.
+        """
+        if not cls.PIPELINE_REPO:
+            return []
+        return [(cls.PIPELINE_REPO, "model"), (cls.CONTROLNET_REPO, "model")]
 
     @classmethod
     def canny_image(cls, image: Any) -> Any:
@@ -140,7 +163,7 @@ class StableDiffusion35ControlNetGenerationModel(ControlNetModel):
         return Image.fromarray(cv2.cvtColor(edges, cv2.COLOR_GRAY2RGB))
 
     def __init__(self, **kwargs: Any) -> None:
-        """Load the ControlNet and the pipeline from the Hub.
+        """Load the pipeline from the component folder or the Hub.
 
         Parameters
         ----------
@@ -155,9 +178,11 @@ class StableDiffusion35ControlNetGenerationModel(ControlNetModel):
         self.device = f"cuda:{device_index}" if device_index >= 0 else "cpu"
         if kwargs["huggingface_key"]:
             login(token=kwargs["huggingface_key"])
-        controlnet = SD3ControlNetModel.from_pretrained(self.CONTROLNET_REPO)
+        pipeline_source = self._local_or_repo(self.PIPELINE_REPO)
+        controlnet_source = self._local_or_repo(self.CONTROLNET_REPO)
+        controlnet = SD3ControlNetModel.from_pretrained(controlnet_source)
         pipeline = StableDiffusion3ControlNetPipeline.from_pretrained(
-            self.PIPELINE_REPO, controlnet=controlnet
+            pipeline_source, controlnet=controlnet
         )
         pipeline.image_processor = sd3_canny_image_processor()
         self.pipeline = pipeline.to(self.device)
@@ -209,9 +234,11 @@ class StableDiffusionControlNetCannyModel(StableDiffusion35ControlNetGenerationM
     SCHEMA = StableDiffusionControlNetCannySchema
     PIPELINE_REPO: str = "stabilityai/stable-diffusion-3.5-large"
     CONTROLNET_REPO: str = "stabilityai/stable-diffusion-3.5-large-controlnet-canny"
+    DOWNLOAD_SIZE_BYTES: int = 36242444961
     DISPLAY_NAME: str = "Stable Diffusion 3.5 Large Canny ControlNet"
     DESCRIPTION: str = (
         "Stable Diffusion 3.5 Large with the Canny ControlNet by Stability AI: "
         "Canny edges extracted from the input image steer the generated image "
-        "while the prompt sets its content."
+        "while the prompt sets its content. Stability AI Community License. "
+        "Download of about 36.2 GB."
     )
