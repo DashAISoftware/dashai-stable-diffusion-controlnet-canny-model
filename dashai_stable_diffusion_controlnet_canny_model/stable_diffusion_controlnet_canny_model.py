@@ -186,8 +186,8 @@ class StableDiffusion35ControlNetGenerationModel(ControlNetModel):
         image, prompt = input[0], input[1]
         control_image = self.canny_image(image)
         generator = None
-        if self.seed is not None and self.seed > 0:
-            generator = torch.Generator(device=self.device).manual_seed(self.seed)
+        if self.seed >= 0:
+            generator = torch.Generator(device="cpu").manual_seed(self.seed)
         output = self.pipeline(
             prompt=prompt,
             negative_prompt=self.negative_prompt,
