@@ -52,7 +52,7 @@ def steps_field(default: int):
         alias=MultilingualString(
             en="Inference steps",
             es="Pasos de inferencia",
-            pt="Etapas de inferência",
+            pt="Passos de inferência",
             de="Inferenzschritte",
             zh="推理步数",
         ),
@@ -69,7 +69,7 @@ def guidance_field(default: float):
             es="Escala de guía",
             pt="Escala de orientação",
             de="Führungsskala",
-            zh="引导缩放值",
+            zh="引导比例",
         ),
     )
 
@@ -102,7 +102,7 @@ def images_field():
             es="Imágenes por prompt",
             pt="Imagens por prompt",
             de="Bilder pro Prompt",
-            zh="每提示词图像数",
+            zh="每个提示词的图像数",
         ),
     )
 
